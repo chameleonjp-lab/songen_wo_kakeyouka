@@ -1,7 +1,7 @@
 import {chromium,webkit} from 'playwright';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
 import {inspectShareTarget} from './share-visibility.mjs';
-const root=path.resolve(new URL('..',import.meta.url).pathname),origin='https://songen.test',official='https://chameleonjp.codeberg.page/songen_wo_kakeyouka/';
+const root=path.resolve(new URL('..',import.meta.url).pathname),origin='https://songen.test',official='https://chameleonjp-lab.github.io/songen_wo_kakeyouka/';
 const locales=['ja','en','es','pt-BR','zh-Hans','fr','de','ko','ru','it','zh-Hant','id','tr','vi','th'];
 const allowed=new Set(['index.html','js/messages.js','js/i18n.js','js/audio.js','js/participation.js','assets/social-card.png']);
 const engine=process.env.BROWSER||'chromium';assert.ok(['chromium','webkit'].includes(engine));
