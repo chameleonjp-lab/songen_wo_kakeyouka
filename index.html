@@ -1126,12 +1126,15 @@
     button,input,select { min-height:44px; } input { font-size:16px; }
     .card { padding-bottom:max(20px,env(safe-area-inset-bottom)); }
     .result-ranking-name { overflow-wrap:anywhere; }
-  </style>
+  
+.home-lang-upper-left{display:flex;align-items:center;justify-content:flex-start;gap:8px;max-width:100%;flex-wrap:wrap;text-align:left;margin:0 0 8px}.home-lang-upper-left>div,.home-lang-upper-left>label:has(#languageSelect){display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:8px;max-width:100%;flex-wrap:wrap;width:auto;margin:0}.home-lang-upper-left #languageSelect{width:auto;min-height:44px;max-width:100%;box-sizing:border-box}.home-lang-upper-left #languageStatus{flex-basis:100%;margin:0}.home-lang-upper-left #languageStatus:empty{display:none}
+</style>
 </head>
 <body>
   <div id="app" class="app">
     <section id="homeScreen" class="screen active" aria-label="ホーム画面" data-i18n-aria-label="m059">
       <div class="card">
+        <div class="home-lang-upper-left"><label><span data-i18n="m114">言語</span><select id="languageSelect"></select></label></div>
         <div class="heart-logo">🫀</div>
         <h1 class="title" data-i18n="m001">尊厳を賭けようか</h1>
         <p class="subtitle" data-i18n="m002">相手の頭を！心臓を！拳で殴って尊厳破壊！</p>
@@ -1143,7 +1146,7 @@
             <p id="playerNameError" class="name-error" role="alert" aria-live="polite"></p>
           </label>
           <div class="common-settings">
-<label><span data-i18n="m114">言語</span><select id="languageSelect"></select></label>
+
 <button id="soundToggle" type="button"></button>
 <label><span data-i18n="m116">音量</span><input id="soundVolume" type="range" min="0" max="1" step="0.05"></label>
 </div>
