@@ -4,9 +4,44 @@ const accepted={accepted:true,result_normalized_name:'名',result_display_name:'
 const root=new URL('../',import.meta.url);const html=readFileSync(new URL('index.html',root),'utf8');
 function setup(options={}){const window=new Window({url:'https://example.invalid/'});if(options.denyStorage)Object.defineProperty(window,'localStorage',{get(){throw new Error('SecurityError')}});window.document.write(html.replace(/<script[\s\S]*?<\/script>/g,''));const calls=[];window.fetch=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return{ok:true,text:async()=>JSON.stringify(url.endsWith('submit_score_once_shared_v1')?[accepted]:[])}};window.requestAnimationFrame=()=>0;window.cancelAnimationFrame=()=>{};window.setInterval=()=>0;window.setTimeout=()=>0;const context=window;
  for(const file of ['messages.js','i18n.js','audio.js','participation.js'])window.eval(readFileSync(new URL('js/'+file,root),'utf8'));
- window.eval(html.split('  <script>')[1].split('</script>')[0]+`;globalThis.testApi={collectSettings,setupBattle,initializeBattleActors,finishBattle,makeShareText,sendScoreAfterResult,sendReceipt,loadResultRanking,fetchResultRanking,calcScore,state, get last(){return lastResult},get active(){return activePlay},setLast(r){lastResult=r}}`);
+ window.eval(html.split('  <script>')[1].split('</script>')[0]+`;globalThis.testApi={collectSettings,setupBattle,initializeBattleActors,finishBattle,showOnlineLobby,makeShareText,sendScoreAfterResult,sendReceipt,loadResultRanking,fetchResultRanking,calcScore,state, get last(){return lastResult},get active(){return activePlay},setLast(r){lastResult=r}}`);
  return{w:window,api:window.testApi,calls};}
 test('runtime initializes, name lives at home, anonymous starts without public score',async()=>{const x=setup();const field=x.w.document.getElementById('playerNameInput');assert.equal(field.closest('section').id,'homeScreen');field.value='  ';const settings=x.api.collectSettings();assert.ok(settings);x.api.setupBattle(settings);assert.equal(x.api.active.eligible,false);assert.equal(x.calls.length,0);await x.w.happyDOM.close()});
+test('the public home exposes CPU play, not local 2P or the online test lobby', async () => {
+  const { w, api, calls } = setup();
+  try {
+    for (const id of ['homeLocal2pBtn', 'homeOnlineBtn']) {
+      assert.equal(w.document.getElementById(id), null, id);
+    }
+    const button = w.document.getElementById('homeCpuBtn');
+    assert.ok(button);
+    button.click();
+    assert.ok(w.document.getElementById('setupScreen').classList.contains('active'));
+    assert.equal(api.state.battleMode, 'cpu');
+    assert.equal(calls.length, 0);
+  } finally {
+    await w.happyDOM.close();
+  }
+});
+test('the internal online mock accepts an empty, whitespace-only, or named player', async () => {
+  for (const name of ['', ' \u3000 ', 'カメレオン']) {
+    const { w, api, calls } = setup();
+    try {
+      const field = w.document.getElementById('playerNameInput');
+      field.value = name;
+      api.showOnlineLobby();
+      w.document.getElementById('onlinePassInput').value = 'test-pass';
+      w.document.getElementById('onlineJoinBtn').click();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(api.state.onlineSession?.slotId, 1);
+      assert.ok(w.document.getElementById('onlineLobbyScreen').classList.contains('active'));
+      assert.equal(field.value, name);
+      assert.equal(calls.length, 0);
+    } finally {
+      await w.happyDOM.close();
+    }
+  }
+});
 test('the CPU game accepts an empty, whitespace-only, or named player from the home screen', async () => {
   for (const name of ['', ' \u3000 ', 'カメレオン']) {
     const { w, api, calls } = setup();
