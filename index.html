@@ -30,15 +30,15 @@
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://chameleonjp-lab.github.io/songen_wo_kakeyouka/">
   <meta property="og:url" content="https://chameleonjp-lab.github.io/songen_wo_kakeyouka/">
-  <meta property="og:image" content="https://chameleonjp-lab.github.io/songen_wo_kakeyouka/assets/social-card.png">
+  <meta property="og:image" content="https://chameleonjp-lab.github.io/songen_wo_kakeyouka/assets/social-card.png?v=20261127">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="尊厳を賭けようかの実ゲーム画面とタイトル。絵文字の頭・心臓・腕・脚・羽を持つ2人の対戦。">
+  <meta property="og:image:alt" content="尊厳を賭けようか。鳥の頭と月の顔を持つ絵文字のファイターが、金色の火花を挟んで向かい合う。">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="尊厳を賭けようか">
   <meta name="twitter:description" content="その心臓を、拳で狙え。頭・腕・脚が壊れる絵文字対戦ゲーム。">
-  <meta name="twitter:image" content="https://chameleonjp-lab.github.io/songen_wo_kakeyouka/assets/social-card.png">
-  <meta name="twitter:image:alt" content="尊厳を賭けようかの実ゲーム画面とタイトル。絵文字の頭・心臓・腕・脚・羽を持つ2人の対戦。">
+  <meta name="twitter:image" content="https://chameleonjp-lab.github.io/songen_wo_kakeyouka/assets/social-card.png?v=20261127">
+  <meta name="twitter:image:alt" content="尊厳を賭けようか。鳥の頭と月の顔を持つ絵文字のファイターが、金色の火花を挟んで向かい合う。">
 
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no" />
@@ -197,11 +197,12 @@
       text-align: center;
     }
 
-    .heart-logo {
-      text-align: center;
-      font-size: 48px;
-      margin-top: 6px;
-      filter: drop-shadow(0 10px 22px rgba(255, 70, 70, 0.25));
+    .home-thumbnail {
+      display: block;
+      width: min(100%, 430px, 46dvh);
+      height: auto;
+      margin: 0 auto 12px;
+      border-radius: 14px;
     }
 
     .button-stack {
@@ -1135,8 +1136,8 @@
     <section id="homeScreen" class="screen active" aria-label="ホーム画面" data-i18n-aria-label="m059">
       <div class="card">
         <div class="home-lang-upper-left"><label><span data-i18n="m114">言語</span><select id="languageSelect"></select></label></div>
-        <div class="heart-logo">🫀</div>
         <h1 class="title" data-i18n="m001">尊厳を賭けようか</h1>
+        <img class="home-thumbnail" src="./assets/social-card.png?v=20261127" width="1200" height="630" alt="" decoding="async">
         <p class="subtitle" data-i18n="m002">相手の頭を！心臓を！拳で殴って尊厳破壊！</p>
         <div class="button-stack">
           <label>
