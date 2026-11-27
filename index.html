@@ -3595,16 +3595,9 @@ function getSupabasePublishableKey() {
         dom.onlineStatus.className = "send-status ng";
         return;
       }
-      const playerName = sanitizeName(dom.playerNameInput && dom.playerNameInput.value, "", 12);
-      if (!playerName) {
-        if (dom.playerNameError) dom.playerNameError.textContent = t("m109");
-        showScreen("home");
-        dom.playerNameInput.focus();
-        return;
-      }
       const playerInfo = {
         playerId: getLocalPlayerId() + "_" + Date.now().toString(36),
-        name: playerName
+        name: sanitizeName(dom.playerNameInput.value, t("m091"), 12)
       };
       try {
         const slot = await signalingAdapter.enterWithSharedPass(pass, playerInfo);
