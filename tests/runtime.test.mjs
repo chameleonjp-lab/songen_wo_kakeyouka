@@ -7,19 +7,17 @@ function setup(options={}){const window=new Window({url:'https://example.invalid
  window.eval(html.split('  <script>')[1].split('</script>')[0]+`;globalThis.testApi={collectSettings,setupBattle,initializeBattleActors,finishBattle,makeShareText,sendScoreAfterResult,sendReceipt,loadResultRanking,fetchResultRanking,calcScore,state, get last(){return lastResult},get active(){return activePlay},setLast(r){lastResult=r}}`);
  return{w:window,api:window.testApi,calls};}
 test('runtime initializes, name lives at home, anonymous starts without public score',async()=>{const x=setup();const field=x.w.document.getElementById('playerNameInput');assert.equal(field.closest('section').id,'homeScreen');field.value='  ';const settings=x.api.collectSettings();assert.ok(settings);x.api.setupBattle(settings);assert.equal(x.api.active.eligible,false);assert.equal(x.calls.length,0);await x.w.happyDOM.close()});
-test('the online connection test accepts an empty, whitespace-only, or named player', async () => {
+test('the CPU game accepts an empty, whitespace-only, or named player from the home screen', async () => {
   for (const name of ['', ' \u3000 ', 'カメレオン']) {
     const { w, api, calls } = setup();
     try {
       const field = w.document.getElementById('playerNameInput');
       field.value = name;
-      w.document.getElementById('homeOnlineBtn').click();
-      w.document.getElementById('onlinePassInput').value = 'test-pass';
-      w.document.getElementById('onlineJoinBtn').click();
-      await new Promise(resolve => setImmediate(resolve));
-      assert.equal(api.state.onlineSession?.slotId, 1);
-      assert.ok(w.document.getElementById('onlineLobbyScreen').classList.contains('active'));
-      assert.equal(field.value, name);
+      w.document.getElementById('homeCpuBtn').click();
+      w.document.getElementById('setupStartBtn').click();
+      assert.equal(api.active?.mode, 'cpu');
+      assert.equal(api.active?.name, name.trim());
+      assert.equal(api.active?.eligible, Boolean(name.trim()));
       assert.equal(calls.length, 0);
     } finally {
       await w.happyDOM.close();
