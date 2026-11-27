@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const root=path.resolve(new URL('..',import.meta.url).pathname),origin='https://songen.test';
-const allowed=new Set(['index.html','js/messages.js','js/i18n.js','js/audio.js','js/participation.js']);
+const allowed=new Set(['index.html','js/messages.js','js/i18n.js','js/audio.js','js/participation.js','assets/social-card.png']);
 const browser=await chromium.launch({headless:true});
 try {
  const context=await browser.newContext({viewport:{width:1000,height:800},locale:'ja-JP',deviceScaleFactor:1,serviceWorkers:'block'});
@@ -12,7 +12,7 @@ try {
   const r=route.request(),u=new URL(r.url());const relative=u.pathname==='/'?'index.html':decodeURIComponent(u.pathname.slice(1));
   if(u.origin!==origin||!['GET','HEAD'].includes(r.method())||!allowed.has(relative)){forbidden.push({method:r.method(),origin:u.origin,path:u.pathname});return route.abort('blockedbyclient')}
   const file=path.join(root,relative);const body=fs.readFileSync(file);
-  return route.fulfill({status:200,contentType:relative.endsWith('.html')?'text/html':'application/javascript',body:r.method()==='HEAD'?Buffer.alloc(0):body});
+  return route.fulfill({status:200,contentType:relative.endsWith('.html')?'text/html':relative.endsWith('.png')?'image/png':'application/javascript',body:r.method()==='HEAD'?Buffer.alloc(0):body});
  });
  await context.routeWebSocket('**/*',ws=>{forbidden.push({webSocket:true});ws.close()});
  await context.addInitScript(()=>{
