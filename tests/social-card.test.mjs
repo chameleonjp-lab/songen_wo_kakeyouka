@@ -14,7 +14,7 @@ test('home and social metadata use the same published 1200x630 PNG', async () =>
     w.document.write(html.replace(/<script[\s\S]*?<\/script>/g, ''));
     const meta = key => w.document.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.content;
     assert.equal(meta('og:url'), official);
-    assert.equal(meta('og:image'), `${official}assets/social-card.png?v=20261127`);
+    assert.equal(meta('og:image'), `${official}assets/social-card.png?v=20261127-2`);
     assert.equal(meta('twitter:image'), meta('og:image'));
     assert.equal(w.document.querySelector('#homeScreen .home-thumbnail').src, meta('og:image'));
     assert.equal(meta('twitter:card'), 'summary_large_image');
