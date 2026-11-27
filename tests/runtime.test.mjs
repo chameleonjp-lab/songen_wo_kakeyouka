@@ -7,12 +7,20 @@ function setup(options={}){const window=new Window({url:'https://example.invalid
  window.eval(html.split('  <script>')[1].split('</script>')[0]+`;globalThis.testApi={collectSettings,setupBattle,initializeBattleActors,finishBattle,showOnlineLobby,makeShareText,sendScoreAfterResult,sendReceipt,loadResultRanking,fetchResultRanking,calcScore,state, get last(){return lastResult},get active(){return activePlay},setLast(r){lastResult=r}}`);
  return{w:window,api:window.testApi,calls};}
 test('runtime initializes, name lives at home, anonymous starts without public score',async()=>{const x=setup();const field=x.w.document.getElementById('playerNameInput');assert.equal(field.closest('section').id,'homeScreen');field.value='  ';const settings=x.api.collectSettings();assert.ok(settings);x.api.setupBattle(settings);assert.equal(x.api.active.eligible,false);assert.equal(x.calls.length,0);await x.w.happyDOM.close()});
-test('the public home exposes CPU play, not local 2P or the online test lobby', async () => {
+test('the public home starts local CPU play and links to the other two games', async () => {
   const { w, api, calls } = setup();
   try {
     for (const id of ['homeLocal2pBtn', 'homeOnlineBtn']) {
       assert.equal(w.document.getElementById(id), null, id);
     }
+    const home = w.document.getElementById('homeScreen');
+    w.SongenI18n.set('ja');
+    const online = home.querySelector('#homeOnlineLink');
+    const series = home.querySelector('#homeSeriesLink');
+    assert.equal(online.textContent, 'オンライン対戦');
+    assert.equal(online.href, 'https://chameleonjp-lab.github.io/songen_wo_kakeyouka3/');
+    assert.equal(series.textContent, '連続5試合');
+    assert.equal(series.href, 'https://chameleonjp-lab.github.io/songen_wo_kakeyouka2/');
     const button = w.document.getElementById('homeCpuBtn');
     assert.ok(button);
     button.click();

@@ -126,7 +126,9 @@ globalThis.SongenMessages = {
     "m124": "接続テストのみ・実際のオンライン対戦は未対応",
     "m125": "残り時間",
     "m126": "スコア",
-    "m127": "ゲームを開始する"
+    "m127": "ゲームを開始する",
+    "m128": "オンライン対戦",
+    "m129": "連続5試合"
   },
   "en": {
     "m001": "尊厳を賭けようか",
@@ -255,7 +257,9 @@ globalThis.SongenMessages = {
     "m124": "Connection testing only; actual online matches are not supported",
     "m125": "Time remaining",
     "m126": "Score",
-    "m127": "Start game"
+    "m127": "Start game",
+    "m128": "Play online",
+    "m129": "Five-match series"
   },
   "es": {
     "m001": "尊厳を賭けようか",
@@ -384,7 +388,9 @@ globalThis.SongenMessages = {
     "m124": "Solo prueba de conexión; las partidas en línea reales aún no están disponibles",
     "m125": "Tiempo restante",
     "m126": "Puntuación",
-    "m127": "Iniciar juego"
+    "m127": "Iniciar juego",
+    "m128": "Jugar en línea",
+    "m129": "Serie de 5 partidas"
   },
   "pt-BR": {
     "m001": "尊厳を賭けようか",
@@ -513,7 +519,9 @@ globalThis.SongenMessages = {
     "m124": "Apenas teste de conexão; partidas on-line reais ainda não são suportadas",
     "m125": "Tempo restante",
     "m126": "Pontuação",
-    "m127": "Iniciar jogo"
+    "m127": "Iniciar jogo",
+    "m128": "Jogar online",
+    "m129": "Série de 5 partidas"
   },
   "zh-Hans": {
     "m001": "尊厳を賭けようか",
@@ -642,7 +650,9 @@ globalThis.SongenMessages = {
     "m124": "仅供连接测试，尚不支持真正的在线对战",
     "m125": "剩余时间",
     "m126": "得分",
-    "m127": "开始游戏"
+    "m127": "开始游戏",
+    "m128": "在线对战",
+    "m129": "连续五场对战"
   },
   "fr": {
     "m001": "尊厳を賭けようか",
@@ -771,7 +781,9 @@ globalThis.SongenMessages = {
     "m124": "Test de connexion uniquement ; les vrais combats en ligne ne sont pas disponibles",
     "m125": "Temps restant",
     "m126": "Score",
-    "m127": "Commencer le jeu"
+    "m127": "Commencer le jeu",
+    "m128": "Jouer en ligne",
+    "m129": "Série de 5 matchs"
   },
   "de": {
     "m001": "尊厳を賭けようか",
@@ -900,7 +912,9 @@ globalThis.SongenMessages = {
     "m124": "Nur Verbindungstest; echte Online-Duelle werden noch nicht unterstützt",
     "m125": "Verbleibende Zeit",
     "m126": "Punktzahl",
-    "m127": "Spiel starten"
+    "m127": "Spiel starten",
+    "m128": "Online spielen",
+    "m129": "Serie mit 5 Kämpfen"
   },
   "ko": {
     "m001": "尊厳を賭けようか",
@@ -1029,7 +1043,9 @@ globalThis.SongenMessages = {
     "m124": "연결 테스트 전용 · 실제 온라인 대전 미지원",
     "m125": "남은 시간",
     "m126": "점수",
-    "m127": "게임 시작"
+    "m127": "게임 시작",
+    "m128": "온라인 대전",
+    "m129": "5연전"
   },
   "ru": {
     "m001": "尊厳を賭けようか",
@@ -1158,7 +1174,9 @@ globalThis.SongenMessages = {
     "m124": "Только проверка соединения; настоящие онлайн-бои пока не поддерживаются",
     "m125": "Осталось времени",
     "m126": "Счёт",
-    "m127": "Начать игру"
+    "m127": "Начать игру",
+    "m128": "Играть онлайн",
+    "m129": "Серия из 5 матчей"
   },
   "it": {
     "m001": "尊厳を賭けようか",
@@ -1287,7 +1305,9 @@ globalThis.SongenMessages = {
     "m124": "Solo test di connessione; le vere partite online non sono ancora supportate",
     "m125": "Tempo rimasto",
     "m126": "Punteggio",
-    "m127": "Inizia il gioco"
+    "m127": "Inizia il gioco",
+    "m128": "Gioca online",
+    "m129": "Serie di 5 incontri"
   },
   "zh-Hant": {
     "m001": "尊厳を賭けようか",
@@ -1416,7 +1436,9 @@ globalThis.SongenMessages = {
     "m124": "僅供連線測試，尚不支援真正的線上對戰",
     "m125": "剩餘時間",
     "m126": "得分",
-    "m127": "開始遊戲"
+    "m127": "開始遊戲",
+    "m128": "線上對戰",
+    "m129": "連續五場對戰"
   },
   "id": {
     "m001": "尊厳を賭けようか",
@@ -1545,7 +1567,9 @@ globalThis.SongenMessages = {
     "m124": "Hanya uji koneksi; duel daring sungguhan belum didukung",
     "m125": "Waktu tersisa",
     "m126": "Skor",
-    "m127": "Mulai permainan"
+    "m127": "Mulai permainan",
+    "m128": "Main daring",
+    "m129": "Seri 5 pertandingan"
   },
   "tr": {
     "m001": "尊厳を賭けようか",
@@ -1674,7 +1698,9 @@ globalThis.SongenMessages = {
     "m124": "Yalnızca bağlantı testi; gerçek çevrimiçi maçlar desteklenmiyor",
     "m125": "Kalan süre",
     "m126": "Puan",
-    "m127": "Oyunu başlat"
+    "m127": "Oyunu başlat",
+    "m128": "Çevrimiçi oyna",
+    "m129": "5 maçlık seri"
   },
   "vi": {
     "m001": "尊厳を賭けようか",
@@ -1803,7 +1829,9 @@ globalThis.SongenMessages = {
     "m124": "Chỉ kiểm tra kết nối; chưa hỗ trợ đấu trực tuyến thực sự",
     "m125": "Thời gian còn lại",
     "m126": "Điểm",
-    "m127": "Bắt đầu trò chơi"
+    "m127": "Bắt đầu trò chơi",
+    "m128": "Đấu trực tuyến",
+    "m129": "Chuỗi 5 trận"
   },
   "th": {
     "m001": "尊厳を賭けようか",
@@ -1932,6 +1960,8 @@ globalThis.SongenMessages = {
     "m124": "ทดสอบการเชื่อมต่อเท่านั้น ยังไม่รองรับการแข่งขันออนไลน์จริง",
     "m125": "เวลาที่เหลือ",
     "m126": "คะแนน",
-    "m127": "เริ่มเกม"
+    "m127": "เริ่มเกม",
+    "m128": "เล่นออนไลน์",
+    "m129": "แข่งต่อเนื่อง 5 นัด"
   }
 };

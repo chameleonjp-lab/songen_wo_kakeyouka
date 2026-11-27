@@ -91,7 +91,8 @@
       font: inherit;
     }
 
-    button {
+    button,
+    .home-game-link {
       border: 0;
       -webkit-user-select: none;
       user-select: none;
@@ -107,8 +108,17 @@
       touch-action: manipulation;
     }
 
+    .home-game-link {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+
     button:active,
-    button.is-pressed {
+    button.is-pressed,
+    .home-game-link:active {
       transform: translateY(1px) scale(0.98);
       background: rgba(247,214,107,0.22);
     }
@@ -1152,6 +1162,8 @@
 <label><span data-i18n="m116">音量</span><input id="soundVolume" type="range" min="0" max="1" step="0.05"></label>
 </div>
 <button id="homeCpuBtn" class="primary" data-i18n="m127">ゲームを開始する</button>
+          <a id="homeOnlineLink" class="home-game-link" href="https://chameleonjp-lab.github.io/songen_wo_kakeyouka3/" data-i18n="m128">オンライン対戦</a>
+          <a id="homeSeriesLink" class="home-game-link" href="https://chameleonjp-lab.github.io/songen_wo_kakeyouka2/" data-i18n="m129">連続5試合</a>
           <button id="homeShareBtn" class="x-share" data-i18n="m008">Xでシェア</button>
           <a class="result-lab-link ranking-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=songen_wo_kakeyouka" target="_blank" rel="noopener noreferrer" data-i18n="m009">ランキング</a>
           <button id="homeRulesBtn" data-i18n="m010">ルール説明</button>
