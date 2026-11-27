@@ -1856,6 +1856,12 @@ hitWidth: 46,
       keepFightersSeparated();
       renderAll();
       state.running = true;
+      if (globalThis.location?.origin === "https://chameleonjp-lab.github.io") {
+        void import("https://chameleonjp-lab.github.io/chameleonjp_lab/play-start.js")
+          .then(module => module.recordPlayStart("songen_wo_kakeyouka"))
+          .catch(() => {});
+      }
+
       state.ended = false;
       state.frame = 0;
       state.simulationTimeMs = 0;

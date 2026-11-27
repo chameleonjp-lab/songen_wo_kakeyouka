@@ -42,6 +42,23 @@ test('the internal online mock accepts an empty, whitespace-only, or named playe
     }
   }
 });
+test('the CPU game accepts an empty, whitespace-only, or named player from the home screen', async () => {
+  for (const name of ['', ' \u3000 ', 'カメレオン']) {
+    const { w, api, calls } = setup();
+    try {
+      const field = w.document.getElementById('playerNameInput');
+      field.value = name;
+      w.document.getElementById('homeCpuBtn').click();
+      w.document.getElementById('setupStartBtn').click();
+      assert.equal(api.active?.mode, 'cpu');
+      assert.equal(api.active?.name, name.trim());
+      assert.equal(api.active?.eligible, Boolean(name.trim()));
+      assert.equal(calls.length, 0);
+    } finally {
+      await w.happyDOM.close();
+    }
+  }
+});
 test('X share excludes player and opponent names and uses the GitHub Pages URL',async()=>{const x=setup();const text=x.api.makeShareText({outcome:'win',score:5,battleMode:'cpu',playerName:'PRIVATE',cpuName:'OTHER'});assert.ok(!text.includes('PRIVATE'));assert.ok(!text.includes('OTHER'));assert.ok(text.includes('https://chameleonjp-lab.github.io/songen_wo_kakeyouka/'));assert.ok(!text.includes('https://chameleonjp.codeberg.page/songen_wo_kakeyouka/'));await x.w.happyDOM.close()});
 test('named receipts retain UUID on retries; anonymous and local games do not submit',async()=>{const x=setup();const p=x.w.SongenParticipation;const play=p.begin('名','cpu',()=>x.w.crypto.randomUUID());const r={receipt:p.finish(play,42,'v'),battleMode:'cpu'};x.api.setLast(r);await x.api.sendScoreAfterResult(r);await x.api.sendScoreAfterResult(r);const sends=x.calls.filter(c=>c.url.endsWith('submit_score_once_shared_v1'));assert.equal(sends.length,1);assert.equal(sends[0].body.p_submission_id,play.id);assert.ok(x.calls.filter(c=>c.url.endsWith('get_best_score_ranking')).every(c=>c.body.p_limit===30));await x.w.happyDOM.close()});
 test('cleared home name is not resurrected when opening setup',async()=>{const x=setup();const field=x.w.document.getElementById('playerNameInput');field.value='古い名';field.dispatchEvent(new x.w.Event('input'));field.value='';field.dispatchEvent(new x.w.Event('input'));x.w.document.getElementById('homeCpuBtn').click();assert.equal(field.value,'');await x.w.happyDOM.close()});
