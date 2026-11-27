@@ -1150,9 +1150,7 @@
 <button id="soundToggle" type="button"></button>
 <label><span data-i18n="m116">音量</span><input id="soundVolume" type="range" min="0" max="1" step="0.05"></label>
 </div>
-<button id="homeCpuBtn" class="primary" data-i18n="m005">CPU戦</button>
-          <button id="homeLocal2pBtn" data-i18n="m006">ローカル2人対戦</button>
-          <button id="homeOnlineBtn" data-i18n="m007">オンライン対戦β</button>
+<button id="homeCpuBtn" class="primary" data-i18n="m127">ゲームを開始する</button>
           <button id="homeShareBtn" class="x-share" data-i18n="m008">Xでシェア</button>
           <a class="result-lab-link ranking-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=songen_wo_kakeyouka" target="_blank" rel="noopener noreferrer" data-i18n="m009">ランキング</a>
           <button id="homeRulesBtn" data-i18n="m010">ルール説明</button>
@@ -1515,7 +1513,7 @@ hitWidth: 46,
         }
       },
       buttons: {
-        homeCpu: $("homeCpuBtn"), homeLocal2p: $("homeLocal2pBtn"), homeOnline: $("homeOnlineBtn"),
+        homeCpu: $("homeCpuBtn"),
         homeShare: $("homeShareBtn"), homeRules: $("homeRulesBtn"), homeLab: $("homeLabBtn"),
         rulesClose: $("rulesCloseBtn"),
         setupStart: $("setupStartBtn"), setupBack: $("setupBackBtn"),
@@ -3460,8 +3458,6 @@ function getSupabasePublishableKey() {
     }
     function bindNavigation() {
       bindTapButton(dom.buttons.homeCpu, () => showSetup(BATTLE_MODE.cpu));
-      bindTapButton(dom.buttons.homeLocal2p, () => showSetup(BATTLE_MODE.local2p));
-      bindTapButton(dom.buttons.homeOnline, showOnlineLobby);
       bindTapButton(dom.buttons.homeRules, openRulesModal);
       bindTapButton(dom.buttons.rulesClose, closeRulesModal);
       dom.rulesModal.addEventListener("click", (event) => {
