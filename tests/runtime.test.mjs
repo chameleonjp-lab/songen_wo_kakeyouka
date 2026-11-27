@@ -7,6 +7,25 @@ function setup(options={}){const window=new Window({url:'https://example.invalid
  window.eval(html.split('  <script>')[1].split('</script>')[0]+`;globalThis.testApi={collectSettings,setupBattle,initializeBattleActors,finishBattle,makeShareText,sendScoreAfterResult,sendReceipt,loadResultRanking,fetchResultRanking,calcScore,state, get last(){return lastResult},get active(){return activePlay},setLast(r){lastResult=r}}`);
  return{w:window,api:window.testApi,calls};}
 test('runtime initializes, name lives at home, anonymous starts without public score',async()=>{const x=setup();const field=x.w.document.getElementById('playerNameInput');assert.equal(field.closest('section').id,'homeScreen');field.value='  ';const settings=x.api.collectSettings();assert.ok(settings);x.api.setupBattle(settings);assert.equal(x.api.active.eligible,false);assert.equal(x.calls.length,0);await x.w.happyDOM.close()});
+test('the online connection test accepts an empty, whitespace-only, or named player', async () => {
+  for (const name of ['', ' \u3000 ', 'カメレオン']) {
+    const { w, api, calls } = setup();
+    try {
+      const field = w.document.getElementById('playerNameInput');
+      field.value = name;
+      w.document.getElementById('homeOnlineBtn').click();
+      w.document.getElementById('onlinePassInput').value = 'test-pass';
+      w.document.getElementById('onlineJoinBtn').click();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(api.state.onlineSession?.slotId, 1);
+      assert.ok(w.document.getElementById('onlineLobbyScreen').classList.contains('active'));
+      assert.equal(field.value, name);
+      assert.equal(calls.length, 0);
+    } finally {
+      await w.happyDOM.close();
+    }
+  }
+});
 test('X share excludes player and opponent names and uses the GitHub Pages URL',async()=>{const x=setup();const text=x.api.makeShareText({outcome:'win',score:5,battleMode:'cpu',playerName:'PRIVATE',cpuName:'OTHER'});assert.ok(!text.includes('PRIVATE'));assert.ok(!text.includes('OTHER'));assert.ok(text.includes('https://chameleonjp-lab.github.io/songen_wo_kakeyouka/'));assert.ok(!text.includes('https://chameleonjp.codeberg.page/songen_wo_kakeyouka/'));await x.w.happyDOM.close()});
 test('named receipts retain UUID on retries; anonymous and local games do not submit',async()=>{const x=setup();const p=x.w.SongenParticipation;const play=p.begin('名','cpu',()=>x.w.crypto.randomUUID());const r={receipt:p.finish(play,42,'v'),battleMode:'cpu'};x.api.setLast(r);await x.api.sendScoreAfterResult(r);await x.api.sendScoreAfterResult(r);const sends=x.calls.filter(c=>c.url.endsWith('submit_score_once_shared_v1'));assert.equal(sends.length,1);assert.equal(sends[0].body.p_submission_id,play.id);assert.ok(x.calls.filter(c=>c.url.endsWith('get_best_score_ranking')).every(c=>c.body.p_limit===30));await x.w.happyDOM.close()});
 test('cleared home name is not resurrected when opening setup',async()=>{const x=setup();const field=x.w.document.getElementById('playerNameInput');field.value='古い名';field.dispatchEvent(new x.w.Event('input'));field.value='';field.dispatchEvent(new x.w.Event('input'));x.w.document.getElementById('homeCpuBtn').click();assert.equal(field.value,'');await x.w.happyDOM.close()});
