@@ -4,7 +4,7 @@ const accepted={accepted:true,result_normalized_name:'名',result_display_name:'
 const root=new URL('../',import.meta.url);const html=readFileSync(new URL('index.html',root),'utf8');
 function setup(options={}){const window=new Window({url:'https://example.invalid/'});if(options.denyStorage)Object.defineProperty(window,'localStorage',{get(){throw new Error('SecurityError')}});window.document.write(html.replace(/<script[\s\S]*?<\/script>/g,''));const calls=[];window.fetch=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return{ok:true,text:async()=>JSON.stringify(url.endsWith('submit_score_once_shared_v1')?[accepted]:[])}};window.requestAnimationFrame=()=>0;window.cancelAnimationFrame=()=>{};window.setInterval=()=>0;window.setTimeout=()=>0;const context=window;
  for(const file of ['messages.js','i18n.js','audio.js','participation.js'])window.eval(readFileSync(new URL('js/'+file,root),'utf8'));
- window.eval(html.split('  <script>')[1].split('</script>')[0]+`;globalThis.testApi={collectSettings,setupBattle,initializeBattleActors,finishBattle,showOnlineLobby,makeShareText,sendScoreAfterResult,sendReceipt,loadResultRanking,fetchResultRanking,calcScore,state, get last(){return lastResult},get active(){return activePlay},setLast(r){lastResult=r}}`);
+ window.eval(html.split('  <script>')[1].split('</script>')[0]+`;globalThis.testApi={collectSettings,setupBattle,initializeBattleActors,finishBattle,showOnlineLobby,makeShareText,sendScoreAfterResult,sendReceipt,loadResultRanking,fetchResultRanking,calcScore,getProjectileImpactInfo,renderAll,renderOutcomeFighter,dom,state, get last(){return lastResult},get active(){return activePlay},setLast(r){lastResult=r}}`);
  return{w:window,api:window.testApi,calls};}
 test('runtime initializes, name lives at home, anonymous starts without public score',async()=>{const x=setup();const field=x.w.document.getElementById('playerNameInput');assert.equal(field.closest('section').id,'homeScreen');field.value='  ';const settings=x.api.collectSettings();assert.ok(settings);x.api.setupBattle(settings);assert.equal(x.api.active.eligible,false);assert.equal(x.calls.length,0);await x.w.happyDOM.close()});
 test('the public home starts local CPU play and links to the other two games', async () => {
@@ -95,4 +95,49 @@ test('normal ACK int4 bounds and descending best preserve pending result until v
   x.w.fetch=async(url,opts)=>{calls.push(JSON.parse(opts.body));return{ok:true,text:async()=>JSON.stringify([{...accepted,...(invalid?patch:{result_first_score:-1})}])};};
   await x.api.sendReceipt(r);assert.equal(P.read(x.w.localStorage)[r.id].status,'failed',JSON.stringify(patch));invalid=false;await x.api.sendReceipt(P.read(x.w.localStorage)[r.id]);assert.equal(P.read(x.w.localStorage)[r.id].status,'sent');assert.deepEqual(calls[0],calls[1]);await x.w.happyDOM.close();
  }
+});
+
+test('a crouching fighter brings the last arm forward only after losing both feet', async () => {
+  const { w, api } = setup();
+  try {
+    api.initializeBattleActors(api.collectSettings());
+    for (const [target, attacker, front, back, direction] of [
+      [api.state.player, api.state.cpu, 'Right', 'Left', 1],
+      [api.state.cpu, api.state.player, 'Left', 'Right', -1],
+    ]) {
+      target.parts[`${front.toLowerCase()}Arm`].broken = true;
+      const backArm = `${back.toLowerCase()}Arm`;
+      target.parts[`${front.toLowerCase()}Foot`].broken = true;
+      target.crouch = true;
+      const attack = { owner: attacker.id, target: target.id, height: 'low' };
+      const frontNode = w.document.getElementById(`${target.id}${front}Arm`);
+      const backNode = w.document.getElementById(`${target.id}${back}Arm`);
+
+      api.renderAll();
+      assert.equal(frontNode.textContent, '');
+      assert.equal(backNode.textContent, '💪');
+      const footImpact = api.getProjectileImpactInfo(attack, 100);
+      assert.equal(footImpact.part, `${back.toLowerCase()}Foot`);
+      assert.equal(footImpact.x, target.x + direction * 19);
+
+      target.parts[footImpact.part].broken = true;
+      api.renderAll();
+      assert.equal(frontNode.textContent, '💪');
+      assert.equal(backNode.textContent, '');
+      assert.equal(frontNode.classList.contains('guard-arm'), false);
+      const armImpact = api.getProjectileImpactInfo(attack, 100);
+      assert.equal(armImpact.part, backArm);
+      assert.equal(armImpact.x, target.x + direction * 38);
+      api.renderOutcomeFighter(target, api.dom.outcomeFighters[target.id], api.dom.outcomeCards[target.id]);
+      assert.equal(api.dom.outcomeFighters[target.id][`${front.toLowerCase()}Arm`].textContent, '💪');
+
+      target.crouch = false;
+      api.renderAll();
+      assert.equal(frontNode.textContent, '');
+      assert.equal(backNode.textContent, '💪');
+      assert.equal(api.getProjectileImpactInfo({ ...attack, height: 'mid' }, 100).part, 'heart');
+    }
+  } finally {
+    await w.happyDOM.close();
+  }
 });
