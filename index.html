@@ -2947,34 +2947,41 @@ hitWidth: 46,
       if (!supabaseConfigured()) throw new Error("Supabase is not configured");
       const key = getSupabasePublishableKey();
       const endpoint = `${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/rpc/get_best_score_ranking`;
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: key,
-          Authorization: `Bearer ${key}`
-        },
-        body: JSON.stringify({ p_game_slug: GAME.slug, p_limit: 30 })
-      });
-      const text = await response.text().catch(() => "");
-      if (!response.ok) throw new Error(sanitizeSubmitError(text || `HTTP ${response.status}`));
-      if (text.length > 1024 * 1024) throw new Error("Ranking response exceeds expected size");
-      const parsed = safeParseJson(text);
-      if (!Array.isArray(parsed) || parsed.length > 30 || !parsed.every(row => {
-        if (!row || typeof row !== 'object' || Array.isArray(row)) return false;
-        const name = row.display_name ?? row.player_name ?? row.name;
-        const score = row.score ?? row.best_score;
-        const rank = row.rank_no ?? row.rank;
-        return typeof name === 'string' && name.trim().length > 0
-          && (typeof score === 'number' || (typeof score === 'string' && score.trim() !== ''))
-          && Number.isSafeInteger(Number(score))
-          && (typeof rank === 'number' || (typeof rank === 'string' && rank.trim() !== ''))
-          && Number.isSafeInteger(Number(rank)) && Number(rank) > 0;
-      })) throw new Error("Invalid ranking response");
-      return parsed;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+            apikey: key,
+            Authorization: `Bearer ${key}`
+          },
+          body: JSON.stringify({ p_game_slug: GAME.slug, p_limit: 30 })
+        });
+        const text = await response.text().catch(() => "");
+        if (!response.ok) throw new Error(sanitizeSubmitError(text || `HTTP ${response.status}`));
+        if (text.length > 1024 * 1024) throw new Error("Ranking response exceeds expected size");
+        const parsed = safeParseJson(text);
+        if (!Array.isArray(parsed) || parsed.length > 30 || !parsed.every(row => {
+          if (!row || typeof row !== 'object' || Array.isArray(row)) return false;
+          const name = row.display_name ?? row.player_name ?? row.name;
+          const score = row.score ?? row.best_score;
+          const rank = row.rank_no ?? row.rank;
+          return typeof name === 'string' && name.trim().length > 0
+            && (typeof score === 'number' || (typeof score === 'string' && score.trim() !== ''))
+            && Number.isSafeInteger(Number(score))
+            && (typeof rank === 'number' || (typeof rank === 'string' && rank.trim() !== ''))
+            && Number.isSafeInteger(Number(rank)) && Number(rank) > 0;
+        })) throw new Error("Invalid ranking response");
+        return parsed;
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
-    
+
 
     async function loadResultRanking(result = lastResult) {
       const request = ++rankingRequest;
