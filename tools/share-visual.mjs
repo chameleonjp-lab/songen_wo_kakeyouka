@@ -25,8 +25,11 @@ try{
    for(const k of ['visible','viewport','unclipped','hit','fits'])assert.equal(geometry[k],true,`${lang} ${orientation} ${screen} ${k} ${JSON.stringify(geometry)}`);assert.ok(geometry.width>=44&&geometry.height>=44);
    assert.equal(await button.textContent(),await page.evaluate(()=>SongenI18n.t('m008')));assert.deepEqual(await button.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color})),{background:'rgb(0, 0, 0)',color:'rgb(255, 255, 255)'});
    if(['ja','en','de'].includes(lang))await page.screenshot({path:path.join(out,`${engine}-${lang}-${orientation}-${screen}.png`)});
-   const count=await page.evaluate(()=>__intents.length);await button.tap();const intents=await page.evaluate(()=>__intents);assert.equal(intents.length,count+1);const intent=new URL(intents.at(-1));assert.equal(intent.origin,'https://twitter.com');assert.equal(intent.pathname,'/intent/tweet');assert.equal(intent.searchParams.get('text'),expected);assert.ok(expected.endsWith('\n#尊厳を賭けようか #ゲーム制作'));
+   // The result screen offers a generated image; the homepage still shares text only.
+   if(screen==='result')await page.waitForFunction(()=>{const save=document.querySelector('#resultImageSave');return !save.hidden&&save.getAttribute('href')?.startsWith('blob:');});
+   const count=await page.evaluate(()=>__intents.length);await button.tap();const intents=await page.evaluate(()=>__intents);assert.equal(intents.length,count+1);const intent=new URL(intents.at(-1));assert.equal(intent.origin,screen==='home'?'https://twitter.com':'https://x.com');assert.equal(intent.pathname,'/intent/tweet');assert.equal(intent.searchParams.get('text'),expected);assert.ok(expected.endsWith('\n#尊厳を賭けようか #ゲーム制作'));
    // Existing noopener/popup fallback remains usable; this is not an ordinary standalone share-copy UI.
+   if(screen==='result'){assert.equal(await page.locator('#resultImageSave').isVisible(),true);assert.equal(await page.locator('#resultImageSave').getAttribute('download'),'songen-result.png');assert.equal(await page.locator('#resultImageComposer').getAttribute('href'),intent.href);}
    assert.equal(await page.locator('#shareFallbackText').inputValue(),expected);assert.equal(await page.locator('#copyShareBtn').isVisible(),true);await page.locator('#closeShareBtn').click();return geometry;
   }
   if(lang==='ja'&&orientation==='portrait'){
