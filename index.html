@@ -819,6 +819,10 @@
     .send-status.ok { color: var(--good); }
     .send-status.ng { color: var(--danger); }
 
+    .result-image-panel { margin: 12px 0 0; padding: 5px 11px; border: 1px solid var(--line); border-radius: 14px; }
+    .result-image-panel summary { min-height: 44px; padding-block: 12px; cursor: pointer; color: var(--accent); }
+    .result-image-panel a { min-height: 44px; display: inline-grid; place-items: center; padding: 8px; color: inherit; }
+    .result-image-panel a[hidden] { display: none; }
     .result-share-text {
       width: 100%;
       min-height: 116px;
@@ -1344,6 +1348,12 @@
         <div class="button-stack">
           <button id="retryBtn" class="primary" data-i18n="m053">もう一度</button>
           <button id="resultShareBtn" class="x-share" data-i18n="m008">Xでシェア</button>
+          <details id="resultImagePanel" class="result-image-panel" hidden>
+            <summary id="resultImageSummary"></summary>
+            <p id="resultImageStatus" role="status"></p>
+            <a id="resultImageSave" download="songen-result.png" hidden></a>
+            <a id="resultImageComposer" target="_blank" rel="noopener noreferrer"></a>
+          </details>
           <a class="result-lab-link ranking-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=songen_wo_kakeyouka" target="_blank" rel="noopener noreferrer" data-i18n="m009">ランキング</a>
           <button id="resultLabBtn" data-i18n="m028">ホームへ戻る</button>
           <a class="result-lab-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/" target="_blank" rel="noopener noreferrer" data-i18n="m054">カメレオンJPの実験場へ</a>
@@ -1662,6 +1672,8 @@ hitWidth: 46,
     function showScreen(name) {
       Object.values(dom.screens).forEach((screen) => { if (screen) screen.classList.remove("active"); });
       if (dom.screens[name]) dom.screens[name].classList.add("active");
+      if (name === "result" && lastResult) prepareSongenImage(lastResult);
+      else if (shot) clearSongenImage();
     }
 
     function openRulesModal() {
@@ -1696,6 +1708,224 @@ hitWidth: 46,
       if (dom.resultShareText) { dom.resultShareText.value = text; dom.resultShareText.hidden = false; }
       try { await navigator.clipboard.writeText(text); showToast(t("m083")); }
       catch (_) { showToast(t("m084")); }
+    }
+
+    const shotCopy = {
+      ja:['画像を保存','Xの投稿画面を開く','結果画像を作成中…','保存した画像をXで添付できます。','画像を作成できませんでした。本文は共有できます。'],
+      en:['Save image','Open X composer','Preparing result image…','Attach the saved image in X.','Could not make the image. You can still share text.'],
+      es:['Guardar imagen','Abrir editor de X','Preparando la imagen…','Adjunta la imagen guardada en X.','No se pudo crear la imagen. Puedes compartir el texto.'],
+      'pt-BR':['Salvar imagem','Abrir editor do X','Preparando a imagem…','Anexe a imagem salva no X.','Não foi possível criar a imagem. Você pode compartilhar o texto.'],
+      'zh-Hans':['保存图片','打开 X 发帖页','正在制作结果图片…','请在 X 中附上已保存的图片。','无法生成图片，仍可分享文字。'],
+      fr:['Enregistrer l’image','Ouvrir le composeur X','Préparation de l’image…','Joignez l’image enregistrée dans X.','Image indisponible. Vous pouvez partager le texte.'],
+      de:['Bild speichern','X-Editor öffnen','Ergebnisbild wird erstellt…','Hänge das gespeicherte Bild in X an.','Bild nicht verfügbar. Du kannst den Text teilen.'],
+      ko:['이미지 저장','X 작성 화면 열기','결과 이미지 준비 중…','X에서 저장한 이미지를 첨부하세요.','이미지를 만들지 못했습니다. 글은 공유할 수 있습니다.'],
+      ru:['Сохранить изображение','Открыть редактор X','Подготовка изображения…','Прикрепите сохранённое изображение в X.','Изображение недоступно. Можно поделиться текстом.'],
+      it:['Salva immagine','Apri la bozza su X','Preparazione dell’immagine…','Allega l’immagine salvata in X.','Immagine non disponibile. Puoi condividere il testo.'],
+      'zh-Hant':['儲存圖片','開啟 X 發文頁','正在製作結果圖片…','請在 X 中附上已儲存的圖片。','無法產生圖片，仍可分享文字。'],
+      id:['Simpan gambar','Buka editor X','Menyiapkan gambar hasil…','Lampirkan gambar yang disimpan di X.','Gambar tidak tersedia. Teks masih bisa dibagikan.'],
+      tr:['Görseli kaydet','X düzenleyicisini aç','Sonuç görseli hazırlanıyor…','Kaydedilen görseli X’e ekle.','Görsel yok. Metni paylaşabilirsin.'],
+      vi:['Lưu ảnh','Mở trình soạn X','Đang tạo ảnh kết quả…','Đính kèm ảnh đã lưu trong X.','Không tạo được ảnh. Bạn vẫn có thể chia sẻ văn bản.'],
+      th:['บันทึกรูป','เปิดหน้าสร้างโพสต์ X','กำลังเตรียมรูปผลลัพธ์…','แนบรูปที่บันทึกใน X','สร้างรูปไม่ได้ แต่ยังแชร์ข้อความได้'],
+    };
+    function drawSongenResult(data) {
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+      if(!ctx)throw Error('Canvas unavailable');
+      const width=960,pad=65,use=830,center=width/2;
+      const gold='#f7d66b',white='#f8f4ec',muted='#c8c2b6',yellowWhite='#fff4d0';
+      const word=typeof Intl.Segmenter==='function'?new Intl.Segmenter(data.lang,{granularity:'word'}):null;
+      const grapheme=typeof Intl.Segmenter==='function'?new Intl.Segmenter(data.lang,{granularity:'grapheme'}):null;
+      const split=(s,seg)=>seg?[...seg.segment(s)].map(x=>x.segment):Array.from(s);
+      const ink=(s,w)=>`${w} ${s}px system-ui, -apple-system, "Noto Sans CJK JP", "Noto Color Emoji", sans-serif`;
+      const lines=[],panels=[],rules=[];
+      function line(value,{x=center,y,size=32,weight=750,limit=use,color=white,align='center'}){
+        if(!value)return y;
+        ctx.font=ink(size,weight);
+        let buffer='';
+        const flush=()=>{
+          if(!buffer.trim())return;
+          lines.push({value:buffer.trim(),x,y,size,weight,color,align});
+          y+=Math.ceil(size*1.34);buffer='';
+        };
+        for(const token of word?split(String(value),word):String(value).split(/(\s+)/)){
+          if(buffer&&ctx.measureText(buffer+token).width>limit){
+            if(token.trimStart()&&'、。！？：；…）」』】》〉]!?,.:;'.includes(token.trimStart()[0])){
+              const parts=split(buffer.trimEnd(),grapheme),tail=parts.pop();
+              if(parts.length){buffer=parts.join('');flush();buffer=tail;} else flush();
+            }else flush();
+          }
+          if(ctx.measureText(token).width<=limit)buffer+=buffer?token:token.trimStart();
+          else for(const ch of split(token,grapheme)){
+            if(buffer&&ctx.measureText(buffer+ch).width>limit)flush();
+            buffer+=ch;
+          }
+        }
+        flush();return y;
+      }
+      let y=line(data.game,{size:49,weight:900,color:yellowWhite,y:65});
+      y=line(data.mode,{size:26,color:muted,y:y+3})+19;
+      const heroTop=y;
+      y=line(data.outcome,{size:57,weight:900,color:gold,y:y+26});
+      y=line(data.phrase,{size:34,weight:780,color:yellowWhite,y:y+6,limit:use-84});
+      panels.push({x:pad,y:heroTop,w:use,h:y-heroTop+12,r:25,fill:'#2c2927',stroke:'#776335'});
+      y+=38;
+      const pairTop=y,pairWidth=341,left=pad+28,right=width-pad-28-pairWidth;
+      const portraits=[{...data.fighters[0],x:left,alignX:left+pairWidth/2},{...data.fighters[1],x:right,alignX:right+pairWidth/2}];
+      let nameBottom=pairTop+42;
+      for(const pose of portraits){
+        const duplicate=pose.role===pose.name;
+        const next=duplicate?pairTop+15:line(pose.role,{x:pose.alignX,y:pairTop+15,size:24,color:muted,limit:pairWidth-36})+3;
+        const end=line(pose.name,{x:pose.alignX,y:next,size:31,weight:850,color:white,limit:pairWidth-36});
+        nameBottom=Math.max(nameBottom,end);
+      }
+      // Match the finished game's real body grid, including invisible damage cells,
+      // the foot translation and the actual crouch/jump transform.
+      const poses=[];
+      const poseTop=nameBottom+64, scale=1.90;
+      for(const pose of portraits){
+        for(const part of pose.parts)poses.push({...part,x:pose.alignX+part.x*scale,y:poseTop+part.y*scale,scale});
+        panels.push({x:pose.x,y:pairTop,w:pairWidth,h:poseTop-pairTop+253,r:21,fill:'#191a20',
+          stroke:pose.winner?'#8ff0b1':pose.loser?'#b25859':'#777780'});
+      }
+      line('VS',{x:center,y:poseTop+94,size:24,limit:65,color:muted});
+      y=poseTop+283;
+      let scoreSize=105;
+      for(;scoreSize>38;scoreSize-=2){ctx.font=ink(scoreSize,900);if(ctx.measureText(data.score).width<=use-85)break;}
+      y=line(data.score,{size:scoreSize,weight:900,color:gold,y,limit:use-82})+23;
+      for(const [label,value] of data.metrics){
+        const top=y;
+        const next=line(label,{x:pad+12,y:top,size:30,color:muted,align:'left',limit:use-250});
+        const end=line(value,{x:width-pad-12,y:top,size:31,weight:850,align:'right',limit:218});
+        y=Math.max(next,end)+16;
+        rules.push(y-7);
+      }
+      if(data.unranked)y=line(data.unranked,{size:24,color:muted,y:y+12,limit:use-38});
+      canvas.width=width;canvas.height=y+63;
+      const background=ctx.createLinearGradient(0,0,width,canvas.height);
+      background.addColorStop(0,'#1b1d27');background.addColorStop(1,'#101218');
+      ctx.fillStyle=background;ctx.fillRect(0,0,width,canvas.height);
+      function rect({x,y,w,h,r,fill,stroke}){
+        ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+        if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
+      }
+      rect({x:27,y:24,w:906,h:canvas.height-48,r:34,fill:'#171a22',stroke:'#5f533e'});
+      for(const tile of panels)rect(tile);
+      ctx.strokeStyle='#414144';ctx.lineWidth=1.5;
+      for(const y of rules){ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(width-pad,y);ctx.stroke();}
+      ctx.textBaseline='top';
+      for(const item of lines){
+        ctx.font=ink(item.size,item.weight);ctx.fillStyle=item.color;ctx.textAlign=item.align;
+        ctx.fillText(item.value,item.x,item.y);
+      }
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      for(const part of poses){
+        ctx.save();ctx.translate(part.x,part.y);ctx.scale(part.scale,part.scale*part.squash);
+        ctx.font=`${part.fontWeight} ${part.fontSize} ${part.fontFamily}`;
+        ctx.shadowBlur=part.heart?11:9;ctx.shadowColor=part.heart?'#ff555577':'#0009';
+        ctx.shadowOffsetY=part.heart?0:6;
+        ctx.fillStyle=white;ctx.fillText(part.glyph,0,0);ctx.restore();
+      }
+      return canvas;
+    }
+    const shotUi={panel:$('resultImagePanel'),summary:$('resultImageSummary'),save:$('resultImageSave'),composer:$('resultImageComposer'),status:$('resultImageStatus')};
+    let shotRevision=0,shot=null,shotSharing=false;
+    function clearSongenImage() {
+      ++shotRevision;
+      if(shot?.url) URL.revokeObjectURL(shot.url);
+      shot=null;shotSharing=false;
+      if(!shotUi.panel)return;
+      shotUi.panel.open=false;shotUi.panel.hidden=true;
+      shotUi.save.hidden=true;shotUi.save.removeAttribute('href');shotUi.composer.removeAttribute('href');
+    }
+    function readFinishedBody(card) {
+      // The outcome is hidden on the scoreboard. Measure an inert, invisible copy
+      // rather than reinterpreting the fighter state or inventing portrait art.
+      const specimen=document.createElement('div');
+      specimen.style.cssText='position:fixed;top:0;left:-10000px;width:160px;visibility:hidden;pointer-events:none';
+      specimen.setAttribute('aria-hidden','true');
+      specimen.inert=true;
+      const clone=card.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+      specimen.append(clone);document.body.append(specimen);
+      try{
+        const grid=clone.querySelector('.body-grid');
+        const style=getComputedStyle(grid), matrix=new DOMMatrixReadOnly(style.transform);
+        const rect=grid.getBoundingClientRect();
+        const originX=rect.left+rect.width/2;
+        const originY=rect.top-matrix.f-(grid.offsetHeight-rect.height)/2;
+        return [...grid.querySelectorAll('.part:not(.part-spacer):not(.empty)')].map(el=>{
+          const r=el.getBoundingClientRect(), glyph=el.textContent.trim();
+          return {glyph,x:r.left+r.width/2-originX,y:r.top+r.height/2-originY,
+            squash:matrix.d,fontWeight:style.fontWeight,fontSize:style.fontSize,
+            fontFamily:style.fontFamily,heart:el.classList.contains('heart-part')};
+        }).filter(part=>part.glyph);
+      }finally{specimen.remove();}
+    }
+    function prepareSongenImage(result) {
+      if(!shotUi.panel)return;
+      clearSongenImage();
+      const current=shotRevision, lang=SongenI18n.language;
+      const labels=shotCopy[lang]??shotCopy.en;
+      const local=result.battleMode===BATTLE_MODE.local2p;
+      // Snapshot the actual finished figure render, not the setup screen or a sample avatar.
+      const fighters=['player','cpu'].map((id,i)=>{
+        const fighter=dom.outcomeFighters[id], card=dom.outcomeCards[id];
+        return {name:fighter.name.textContent, parts:readFinishedBody(card),
+          role:local?(i?'P2':'P1'):(i?'CPU':t('m032')),winner:card.classList.contains('winner'),
+          loser:card.classList.contains('loser')};
+      });
+      const snapshot={lang,game:t('m001'),mode:t(local?'m006':'m005'),outcome:dom.resultMain.textContent,
+        phrase:dom.resultSub.textContent,score:dom.scoreBig.textContent,fighters,
+        unranked:local?t('m096'):!result.receipt.eligible?t('m097'):'',
+        metrics:[...dom.screens.result.querySelectorAll('.break-row')].map(el=>[el.querySelector('span').textContent,el.querySelector('strong').textContent])};
+      const sharePayload=url=>t('m082',{p0:snapshot.game,p1:snapshot.mode,
+        p2:snapshot.outcome,p3:result.score,p4:url});
+      const full=sharePayload(GAME.url), text=sharePayload('').trim();
+      const intent=new URL('https://x.com/intent/tweet');
+      intent.searchParams.set('text',full);
+      shot={current,text,full,intent:intent.href,file:null,url:'',ready:false,failed:false};
+      const {summary,save,composer,status}=shotUi;
+      summary.textContent=labels[0];save.textContent=labels[0];composer.textContent=labels[1];status.textContent=labels[2];
+      composer.href=intent.href;
+      const fail=()=>{if(current===shotRevision){shot.failed=true;status.textContent=labels[4];}};
+      const paint=()=>{
+        if(current!==shotRevision)return;
+        try{drawSongenResult(snapshot).toBlob(blob=>{
+          if(current!==shotRevision)return;
+          if(!blob){fail();return;}
+          try{
+            shot.url=URL.createObjectURL(blob);save.href=shot.url;save.hidden=false;
+            try{shot.file=typeof File==='function'?new File([blob],'songen-result.png',{type:'image/png'}):null;}catch(_){}
+            shot.ready=true;status.textContent=labels[3];
+          }catch(_){fail();}
+        },'image/png');}catch(_){fail();}
+      };
+      if(document.fonts?.status==='loading')document.fonts.ready.then(paint,paint);
+      else paint();
+    }
+    function shareSongenImage(result) {
+      if(!shotUi.panel){shareText(makeShareText(result));return;}
+      if(!shot||shotSharing)return;
+      const image=shot;
+      const openPanel=()=>{shotUi.panel.hidden=false;shotUi.panel.open=true;};
+      const manual=()=>{
+        openPanel(); if(image.ready)shotUi.save.click();
+        // Preserve selectable text if popup is blocked. No unsolicited clipboard write.
+        $('shareFallback').hidden=false;$('shareFallbackText').value=image.full;
+        try{window.open(image.intent,'_blank','noopener,noreferrer');}catch(_){}
+      };
+      if(!image.ready){if(image.failed)manual();else openPanel();return;}
+      const payload={files:[image.file],text:image.text,url:GAME.url};
+      let compatible=false;
+      try{compatible=!!image.file&&typeof navigator.share==='function'&&navigator.canShare?.(payload)===true;}catch(_){}
+      if(!compatible){manual();return;}
+      shotSharing=true;
+      const done=error=>{
+        if(image.current!==shotRevision)return;
+        shotSharing=false;
+        if(error&&error.name!=='AbortError')openPanel();
+      };
+      try{Promise.resolve(navigator.share(payload)).then(()=>done(),done);}catch(error){done(error);}
     }
 
     function initHeadGrid(root, type) {
@@ -3520,7 +3750,7 @@ function getSupabasePublishableKey() {
         else showSetup(state.battleMode || BATTLE_MODE.cpu);
       });
       bindTapButton(dom.buttons.resultShare, () => {
-        if (lastResult) shareText(makeShareText(lastResult));
+        if (lastResult) shareSongenImage(lastResult);
       });
     }
 
@@ -3689,7 +3919,7 @@ function getSupabasePublishableKey() {
       $('closeShareBtn').addEventListener('click',()=>{$('shareFallback').hidden=true});
       document.addEventListener('pointerdown',e=>{if(!e.target.closest('#soundToggle,#soundVolume'))SongenAudio.unlock()});
       document.addEventListener('keydown',e=>{if(!e.isComposing&&!e.target.closest('input,textarea,select'))SongenAudio.unlock()});
-      document.addEventListener('songenlanguagechange',()=>{renderSound();updateSetupModeUi();if(lastResult){populateResult(lastResult);renderOutcome(lastResult)}renderOnlineSlots()});
+      document.addEventListener('songenlanguagechange',()=>{renderSound();updateSetupModeUi();if(lastResult){populateResult(lastResult);renderOutcome(lastResult);if(dom.screens.result.classList.contains('active'))prepareSongenImage(lastResult)}renderOnlineSlots()});
       SongenI18n.apply();renderSound();
       initHeadGrid(dom.playerHeadGrid, "player");
       initHeadGrid(dom.cpuHeadGrid, "cpu");
