@@ -41,6 +41,7 @@ try {
  },{first,t});
  await left.waitForFunction(()=>typeof allowMove==='function');
  await right.evaluate(({first,t})=>localStorage.setItem(first,JSON.stringify({startedAt:t+50,legacyAttempted:false})),{first,t});
+ await left.waitForFunction(({first,t})=>localStorage.getItem(first)===JSON.stringify({startedAt:t+50,legacyAttempted:false}),{first,t},{polling:50,timeout:5000});
  await left.evaluate(async()=>{allowMove();await pending.flush();});
  assert.deepEqual(await right.evaluate(first=>JSON.parse(localStorage.getItem(first)),first),{startedAt:t+50,legacyAttempted:false});
  console.log('Chromium: a deferred start does not block a later JST-day start; a newer local value is never deleted.');
