@@ -137,6 +137,32 @@ async function main() {
     await third.waitForLoadState('networkidle');
     assert.deepEqual(await third.evaluate(() => window.calls), []);
     assert.equal(attempts.length, 2);
+
+    // Emulate a committed transfer to the shared client's IndexedDB with no
+    // LocalStorage wake marker. The game must wake it but never mint a new start.
+    await third.evaluate(async ({ id, startedAt }) => {
+      const req = indexedDB.open('chameleonjp-lab-play-start-fallback-v1');
+      const db = await new Promise((resolve, reject) => {
+        req.onupgradeneeded = () => req.result.createObjectStore('receipts', { keyPath: 'id' });
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => resolve(req.result);
+      });
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('receipts', 'readwrite');
+          tx.oncomplete = resolve;
+          tx.onabort = () => reject(tx.error);
+          tx.objectStore('receipts').put({
+            id, slug: 'songen_wo_kakeyouka', mode: 'default', time: startedAt, batch: false,
+          });
+        });
+      } finally { db.close(); }
+    }, row);
+    const fourth = await open('fourth');
+    await until(async () => attempts.length, n => n === 3);
+    await fourth.waitForLoadState('networkidle');
+    assert.deepEqual(await fourth.evaluate(() => window.calls), [], 'a shared-only wake must not register a second game');
+    assert.deepEqual(await backup(fourth), []);
     assert.deepEqual(errors, []);
     console.log('setup and countdown=0; actual CPU match=1; IDB-only after reopen preserves UUID/JST day; durable ACK clears; no resend; production writes=0');
   } finally { await browser.close(); }
