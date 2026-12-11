@@ -1758,7 +1758,11 @@ function createPlayStartHandoff(win, {
           }
           if (raw != null) {
             const latest = readReceipt(raw);
-            if (memory.get(id)?.startedAt !== latest.startedAt) throw new Error("Start identity conflict");
+            if (memory.get(id)?.startedAt !== latest.startedAt) {
+              conflicts.add(id);
+              report("start_backup_identity_conflict");
+              return;
+            }
             remember(id,latest);
           }
           const receipt = memory.get(id);
