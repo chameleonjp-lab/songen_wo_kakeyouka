@@ -68,6 +68,7 @@ async function main() {
       Date.now = () => startTime + (first ? 0 : 120000);
       Object.defineProperty(navigator, 'onLine', { get: () => !first });
       const original = Storage.prototype.setItem;
+      window.seedFixtureReceipt=(key, value)=>original.call(localStorage,key,value);
       Storage.prototype.setItem = function (key, value) {
         if (String(key).startsWith('songen_wo_kakeyouka:play-start-handoff:v1:')) {
           throw new DOMException('play-start quota', 'QuotaExceededError');
@@ -186,6 +187,29 @@ async function main() {
     await fourth.waitForLoadState('networkidle');
     assert.deepEqual(await fourth.evaluate(() => window.calls), [], 'a shared-only wake must not register a second game');
     assert.deepEqual(await backup(fourth), []);
+    const conflictingKey='songen_wo_kakeyouka:play-start-handoff:v1:'+row.id;
+    await fourth.evaluate(async ({dbName,row,conflictingKey})=>{
+      const request=indexedDB.open(dbName,1);
+      const db=await new Promise((resolve,reject)=>{
+        request.onupgradeneeded=()=>request.result.createObjectStore('receipts');
+        request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+      });
+      try {
+        await new Promise((resolve,reject)=>{
+          const tx=db.transaction('receipts','readwrite');
+          tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+          const {id,...rest}=row;
+          tx.objectStore('receipts').put(JSON.stringify(rest),id);
+        });
+      } finally {db.close();}
+      window.seedFixtureReceipt(conflictingKey,JSON.stringify({startedAt:row.startedAt+2000,legacyAttempted:false}));
+    },{dbName,row,conflictingKey});
+    const fifth=await open('fifth');
+    await fifth.waitForFunction(()=>window.countWarnings.includes('start_backup_identity_conflict'),undefined,{timeout:5000});
+    assert.ok((await fifth.evaluate(()=>window.countWarnings)).every(code=>code!=='start_handoff_deferred'));
+    assert.deepEqual(await fifth.evaluate(()=>window.calls),[],'two dates for the same ID must not be recorded');
+    assert.equal(await fifth.evaluate(key=>JSON.parse(localStorage.getItem(key)).startedAt,conflictingKey),row.startedAt+2000);
+    assert.deepEqual(await backup(fifth),[row],'the original previous-day receipt must also survive');
     assert.deepEqual(errors, []);
     console.log('setup and countdown=0; actual CPU match=1; IDB-only after reopen preserves UUID/JST day; durable ACK clears; no resend; production writes=0');
   } finally { await browser.close(); }
