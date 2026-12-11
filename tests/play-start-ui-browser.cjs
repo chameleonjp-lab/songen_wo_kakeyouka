@@ -48,7 +48,23 @@ async function main() {
       return route.abort();
     });
     await context.addInitScript(({ startTime }) => {
-      const first = location.search === '?window=first';
+      const which = new URLSearchParams(location.search).get('window');
+      const first = which === 'first';
+      window.denyBackupGetter = which === 'second';
+      window.localRetry = [];
+      const realBackup = window.indexedDB;
+      Object.defineProperty(window,'indexedDB',{configurable:true,get(){
+        if(window.denyBackupGetter)throw new DOMException('fixture temporarily denies backup access','SecurityError');
+        return realBackup;
+      }});
+      const nativeTimer = window.setTimeout.bind(window);
+      window.setTimeout = (fn, delay, ...args) => {
+        if (which === 'second' && delay === 15_000 && typeof fn === 'function') {
+          window.localRetry.push(()=>fn(...args));
+          return 1;
+        }
+        return nativeTimer(fn,delay,...args);
+      };
       Date.now = () => startTime + (first ? 0 : 120000);
       Object.defineProperty(navigator, 'onLine', { get: () => !first });
       const original = Storage.prototype.setItem;
@@ -118,6 +134,13 @@ async function main() {
       method: 'durable',
     }];
     const second = await open('second');
+    await second.waitForFunction(() => window.localRetry.length === 1, undefined, {timeout:5000});
+    assert.deepEqual(await second.evaluate(() => window.calls), []);
+    assert.equal(attempts.length,0,'backup access denied must not load or start a shared transfer');
+    await second.evaluate(()=>{
+      window.denyBackupGetter=false;
+      window.localRetry.shift()();
+    });
     await second.waitForFunction(() => typeof window.acknowledge === 'function');
     assert.deepEqual(await second.evaluate(() => window.calls), expected);
     assert.deepEqual(await backup(second), [row], 'the source survives until durable ACK');
