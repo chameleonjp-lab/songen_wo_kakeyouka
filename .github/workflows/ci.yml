@@ -22,6 +22,8 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium webkit
       - name: Verify independent play-start receipts in isolated Chromium
         run: node tests/play-start-handoff-isolation.browser.mjs
+      - run: node tests/play-start-ui-browser.cjs
+      - run: BROWSER_ENGINE=webkit node tests/play-start-ui-browser.cjs
       - run: node tools/browser-common.mjs
       - run: BROWSER=webkit node tools/browser-common.mjs
       - run: node tools/share-capture.mjs
