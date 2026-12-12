@@ -1404,7 +1404,7 @@
       title: "尊厳を賭けようか",
       slug: "songen_wo_kakeyouka",
       url: "https://chameleonjp-lab.github.io/songen_wo_kakeyouka/",
-      labUrl: "https://chameleonjp-lab.github.io/chameleonjp_lab/",
+      labUrl: (globalThis.location?.origin === "https://chameleonjp.com" ? "https://chameleonjp.com/chameleonjp_lab/" : "https://chameleonjp-lab.github.io/chameleonjp_lab/"),
       durationSec: 180,
       version: "songen_test_online_roadmap_1_5_v20260615"
     });
@@ -4390,7 +4390,7 @@ function getSupabasePublishableKey() {
   </script>
 <script>
 if (globalThis.location?.origin === "https://chameleonjp.com") {
-  for (const link of document.querySelectorAll('a[href^="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html"]')) {
+  for (const link of document.querySelectorAll('a[href^="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html"], a[href="https://chameleonjp-lab.github.io/chameleonjp_lab/"]')) {
     link.href = location.origin + link.pathname + link.search + link.hash;
   }
 }
