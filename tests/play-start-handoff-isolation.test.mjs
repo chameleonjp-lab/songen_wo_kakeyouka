@@ -74,3 +74,19 @@ test('reopening does not recreate a saved start transferred while a different ta
  assert.equal(sent,0);
  assert.equal(f.rows.has(prefix+a),false);
 });
+
+for(const trigger of ['timer','pagehide','identity-conflict'])test('offline local persistence on '+trigger,()=>{
+ const rows=new Map(),timers=new Map(),events=new Map();let available=false,clock=at+981,serial=0,loads=0;
+ const host={navigator:{onLine:false},
+   get localStorage(){if(!available)throw Error('temporary denial');return {get length(){return rows.size},key:i=>[...rows.keys()][i],getItem:k=>rows.get(k)??null,setItem:(k,v)=>rows.set(k,v)};},
+   addEventListener:(key,fn)=>events.set(key,fn),dispatchEvent(){},
+   setTimeout(fn){timers.set(++serial,fn);return serial;},clearTimeout:n=>timers.delete(n)};
+ const q=expose(host,{enabled:true,now:()=>clock,load:async()=>{loads++;throw Error('offline');}});
+ q.record(a);assert.equal(rows.size,0);
+ available=true;clock+=2000;
+ if(trigger==='identity-conflict')rows.set(prefix+a,raw(1200));
+ if(trigger==='pagehide')events.get('pagehide')();
+ else for(const [n,fn] of [...timers]){timers.delete(n);fn();}
+ assert.equal(rows.get(prefix+a),raw(trigger==='identity-conflict'?1200:981));
+ assert.equal(loads,0);assert.equal(timers.size,0);
+});
