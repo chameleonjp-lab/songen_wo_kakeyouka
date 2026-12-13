@@ -2481,7 +2481,9 @@ hitWidth: 46,
       return state.stageRect;
     }
 
-    function setupBattle(settings) {
+    function setupBattle(settings, replayInputs = null) {
+      state.replayInputs = replayInputs;
+      state.replayMode = replayInputs !== null;
       SongenAudio.unlock();
       SongenAudio.play("start");
       activePlay = SongenParticipation.begin(settings.playerName, settings.battleMode || BATTLE_MODE.cpu, () => crypto.randomUUID());
@@ -2559,6 +2561,7 @@ hitWidth: 46,
       const timer = setInterval(() => {
         if (activePlay !== play || state.countdownTimer !== timer || !state.countdown ||
             !dom.screens.battle.classList.contains("active")) return;
+        if (document.hidden || battlePageAway) return;
         index += 1;
         if (index < steps.length) {
           dom.countdown.textContent = steps[index];
@@ -2572,6 +2575,10 @@ hitWidth: 46,
       }, 720);
       state.countdownTimer = timer;
     }
+
+    let battlePageAway = false;
+    window.addEventListener("pagehide", () => { battlePageAway = true; });
+    window.addEventListener("pageshow", () => { battlePageAway = false; });
 
     function startBattleLoop() {
       if (!state.player || !state.cpu) return;
@@ -3546,7 +3553,8 @@ hitWidth: 46,
       lastResult = result;
       setBattleControlsEnabled(false);
       populateResult(result);
-      sendScoreAfterResult(result);
+      if (state.replayMode) dom.sendStatus.textContent = "";
+      else sendScoreAfterResult(result);
       showOutcomeAfterFinish(result);
     }
 
@@ -3850,10 +3858,8 @@ function getSupabasePublishableKey() {
 
     function replayInputLog(log, settings) {
       if (!Array.isArray(log)) throw new Error("input log must be an array");
-      state.replayMode = true;
-      state.replayInputs = JSON.parse(JSON.stringify(log));
       const baseSettings = settings || lastSettings || collectSettings();
-      setupBattle(Object.assign({}, baseSettings));
+      setupBattle(Object.assign({}, baseSettings), JSON.parse(JSON.stringify(log)));
       return true;
     }
 
