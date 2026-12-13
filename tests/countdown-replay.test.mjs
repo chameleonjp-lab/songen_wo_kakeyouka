@@ -57,3 +57,82 @@ test('ordinary retry after debug replay is a real CPU game again',()=>{
   begin();tick();assert.equal(c.state.replayMode,false);assert.equal(c.state.replayInputs,null);
   assert.equal(starts.length,2);c.finishBattle('retire');assert.deepEqual(scores,starts);
 });
+
+function scoreTab(localStorage, fetch) {
+  const f=fixture(), {c}=f;
+  const retry={addEventListener:(_,handler)=>{retry.click=handler}};
+  Object.assign(c,{localStorage,fetch,$:()=>retry,loadResultRanking:async()=>{},
+    submissionsInFlight:new Set(),unsavedReceipts:new Map(),acknowledgedReceipts:new Set(),
+    getSupabasePublishableKey:()=>'',supabaseConfigured:()=>true,SUPABASE_URL:'https://fixture.invalid'});
+  c.GAME.slug='songen_wo_kakeyouka';
+  vm.runInNewContext([
+    clip('function scoreStorage(', 'function getSupabasePublishableKey('),
+    clip('async function submitScore(', 'function recordInputFrame('),
+    clip("$('submissionRetryBtn').addEventListener", 'bindControls();')
+  ].join('\n'), c);
+  const send=c.sendScoreAfterResult;
+  c.sendScoreAfterResult=r=>{f.done=send(r)};
+  return {...f,retry,finish(){f.begin();f.tick();c.finishBattle('loss');return f.done}};
+}
+function tabs(){
+  let raw=null, denied=false, fail;
+  const storage={getItem(){if(denied)throw Error('denied');return raw},
+    setItem(_,v){if(denied)throw Error('denied');raw=v}};
+  const requests=[];
+  const a=scoreTab(storage,(_,init)=>{
+    requests.push(JSON.parse(init.body));
+    return new Promise((_,reject)=>{fail=()=>reject(Error('offline'))});
+  });
+  const b=()=>scoreTab(storage,async(_,init)=>{
+    const req=JSON.parse(init.body);requests.push(req);
+    return {ok:true,text:async()=>JSON.stringify([{accepted:true,result_normalized_name:req.p_display_name,
+      result_display_name:req.p_display_name,result_first_score:req.p_score,result_best_score:req.p_score,
+      result_play_count:1,is_first_play:true,is_new_best:true,was_duplicate:true}])};
+  });
+  return {a,b,requests,storage,fail:()=>fail(),deny:value=>{denied=value}};
+}
+for(const when of ['before failure','after failure'])test('exact receipt committed by another tab '+when,async()=>{
+  const {a,b,requests,storage,fail}=tabs();
+  const pending=a.finish(), id=a.starts[0], other=b();
+  if(when==='after failure'){
+    fail();await pending;
+    assert.equal(a.c.dom.sendStatus.textContent,'m095');assert.equal(a.retry.hidden,false);
+  }
+  await other.retry.click();
+  assert.equal(a.c.SongenParticipation.read(storage)[id].status,'sent');
+  if(when==='before failure'){fail();await pending}
+  else await a.retry.click();
+  assert.equal(a.c.dom.sendStatus.textContent,'m094');assert.equal(a.retry.hidden,true);
+  assert.deepEqual(requests,[requests[0],requests[0]]);assert.equal(requests[0].p_submission_id,id);
+  assert.deepEqual(a.starts,[id]);assert.deepEqual(other.starts,[]);
+});
+for(const kind of ['different ID','different score','denied'])test(kind+' is not confirmation',async()=>{
+  const {a,b,requests,storage,fail,deny}=tabs();
+  const pending=a.finish(), p=a.c.SongenParticipation, r=a.c.lastResult.receipt;
+  if(kind==='denied'){await b().retry.click();deny(true)}
+  else {
+    const other=kind==='different ID'?{...r,id:'00000000-0000-4000-8000-000000000099'}:{...r,score:r.score+1};
+    storage.setItem(p.KEY,JSON.stringify({[r.id]:r,[other.id]:{...other,status:'sent'}}));
+  }
+  fail();await pending;
+  assert.equal(a.c.dom.sendStatus.textContent,'m095');assert.equal(a.retry.hidden,false);
+  assert.ok(p.samePayload(a.c.unsavedReceipts.get(r.id),r));assert.deepEqual(a.starts,[r.id]);
+  if(kind==='denied'){
+    deny(false);await a.retry.click();assert.equal(a.c.dom.sendStatus.textContent,'m094');
+    assert.equal(requests.length,2);
+  }
+});
+test('late confirmation cannot relabel a same-name same-score rematch',async()=>{
+  const {a,b,storage,fail}=tabs();
+  const pending=a.finish(), old=a.c.lastResult.receipt;
+  await b().retry.click();
+  a.c.fetch=async()=>{throw Error('offline')};
+  await a.finish();const current=a.c.lastResult.receipt;
+  assert.equal(old.name,current.name);assert.equal(old.score,current.score);assert.notEqual(old.id,current.id);
+  fail();await pending;
+  const saved=a.c.SongenParticipation.read(storage);
+  assert.equal(saved[old.id].status,'sent');assert.equal(saved[current.id].status,'failed');
+  assert.equal(a.c.dom.sendStatus.textContent,'m095');assert.equal(a.retry.hidden,false);
+  assert.deepEqual([...a.c.unsavedReceipts.keys()],[current.id]);
+  assert.deepEqual(a.starts,[old.id,current.id]);
+});
