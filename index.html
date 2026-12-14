@@ -2481,7 +2481,9 @@ hitWidth: 46,
       return state.stageRect;
     }
 
-    function setupBattle(settings) {
+    function setupBattle(settings, replayInputs = null) {
+      state.replayInputs = replayInputs;
+      state.replayMode = replayInputs !== null;
       SongenAudio.unlock();
       SongenAudio.play("start");
       activePlay = SongenParticipation.begin(settings.playerName, settings.battleMode || BATTLE_MODE.cpu, () => crypto.randomUUID());
@@ -2559,6 +2561,7 @@ hitWidth: 46,
       const timer = setInterval(() => {
         if (activePlay !== play || state.countdownTimer !== timer || !state.countdown ||
             !dom.screens.battle.classList.contains("active")) return;
+        if (document.hidden || battlePageAway) return;
         index += 1;
         if (index < steps.length) {
           dom.countdown.textContent = steps[index];
@@ -2572,6 +2575,10 @@ hitWidth: 46,
       }, 720);
       state.countdownTimer = timer;
     }
+
+    let battlePageAway = false;
+    window.addEventListener("pagehide", () => { battlePageAway = true; });
+    window.addEventListener("pageshow", () => { battlePageAway = false; });
 
     function startBattleLoop() {
       if (!state.player || !state.cpu) return;
@@ -3546,7 +3553,8 @@ hitWidth: 46,
       lastResult = result;
       setBattleControlsEnabled(false);
       populateResult(result);
-      sendScoreAfterResult(result);
+      if (state.replayMode) dom.sendStatus.textContent = "";
+      else sendScoreAfterResult(result);
       showOutcomeAfterFinish(result);
     }
 
@@ -3718,6 +3726,14 @@ hitWidth: 46,
       }
       if (submissionsInFlight.has(receipt.id)) return;
       if (unsavedReceipts.has(receipt.id) && !SongenParticipation.samePayload(unsavedReceipts.get(receipt.id),receipt)) return;
+      // A retry in another tab may already have committed this exact result.
+      function useSavedConfirmation(saved) {
+        if (saved?.status !== 'sent' || !SongenParticipation.samePayload(saved, receipt)) return false;
+        unsavedReceipts.delete(receipt.id);
+        acknowledgedReceipts.delete(receipt.id);
+        if (SongenParticipation.samePayload(lastResult?.receipt, receipt)) dom.sendStatus.textContent = t("m094");
+        return true;
+      }
       const stored = SongenParticipation.read(scoreStorage())[receipt.id];
       if (stored && !SongenParticipation.samePayload(stored,receipt)) {
         if (SongenParticipation.samePayload(lastResult?.receipt,receipt)) dom.sendStatus.textContent=t('m093');
@@ -3725,7 +3741,7 @@ hitWidth: 46,
       }
       unsavedReceipts.set(receipt.id,receipt);
       updateSubmissionRetry();
-      if (stored?.status === 'sent') { unsavedReceipts.delete(receipt.id); updateSubmissionRetry(); return; }
+      if (useSavedConfirmation(stored)) { updateSubmissionRetry(); return; }
       submissionsInFlight.add(receipt.id);
       // Persist before transmission. If storage fails, retain the result, but do not risk a
       // request whose UUID cannot be recovered after reload.
@@ -3745,6 +3761,7 @@ hitWidth: 46,
         if (SongenParticipation.samePayload(lastResult?.receipt,receipt)) dom.sendStatus.textContent = t("m094");
       } catch (_) {
         if (!acknowledgedReceipts.has(receipt.id)) SongenParticipation.save(scoreStorage(), {...receipt, status:'failed'});
+        if (useSavedConfirmation(SongenParticipation.read(scoreStorage())[receipt.id])) return;
         if (SongenParticipation.samePayload(lastResult?.receipt,receipt)) dom.sendStatus.textContent = t(acknowledgedReceipts.has(receipt.id) ? 'm093' : 'm095');
       } finally { submissionsInFlight.delete(receipt.id); updateSubmissionRetry(); }
     }
@@ -3850,10 +3867,8 @@ function getSupabasePublishableKey() {
 
     function replayInputLog(log, settings) {
       if (!Array.isArray(log)) throw new Error("input log must be an array");
-      state.replayMode = true;
-      state.replayInputs = JSON.parse(JSON.stringify(log));
       const baseSettings = settings || lastSettings || collectSettings();
-      setupBattle(Object.assign({}, baseSettings));
+      setupBattle(Object.assign({}, baseSettings), JSON.parse(JSON.stringify(log)));
       return true;
     }
 
